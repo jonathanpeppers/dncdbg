@@ -93,10 +93,15 @@ class FixtureApp:
         def verify(path):
             self.run("dotnet", str(verifier), "verify-mobile", str(path),
                      str(self.args.assets / "dncdbg-agent.json"))
-        verify(self.args.app)
-        self.installed = True
         if self.serial:
-            self.device("install", "-r", str(self.args.app))
+            verify(self.args.app)
+            installed = self.device("shell", "pm", "path", APP, check=False)
+            if installed.returncode != 0:
+                raise RuntimeError("Cannot verify that the Android fixture package is absent before install.")
+            if installed.stdout.strip():
+                raise RuntimeError("Refusing to replace an existing Android fixture installation.")
+            self.device("install", str(self.args.app))
+            self.installed = True
             self.device("shell", "am", "force-stop", APP)
             installed = self.device("shell", "pm", "path", APP).stdout.strip()
             if not installed.startswith("package:/data/app/") or "\n" in installed or not installed.endswith("/base.apk"):
@@ -109,7 +114,9 @@ class FixtureApp:
                 actual.unlink(missing_ok=True)
             self.device("shell", "run-as", APP, "mkdir", "-p", "files")
         else:
+            verify(self.args.app)
             self.run("xcrun", "simctl", "install", self.args.device, str(self.args.app))
+            self.installed = True
             installed = self.run("xcrun", "simctl", "get_app_container", self.args.device, APP, "app").stdout.strip()
             verify(installed)
             self.container = Path(self.run("xcrun", "simctl", "get_app_container", self.args.device, APP, "data").stdout.strip())

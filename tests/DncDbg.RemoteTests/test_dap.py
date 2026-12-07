@@ -17,6 +17,7 @@ import uuid
 import zipfile
 
 from fake_adb import FakeAdbDaemon
+from process_tools import start_owned, stop_owned
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "src/DncDbg.Dap/bin/Release/net10.0/dncdbg-dap.dll"
@@ -333,8 +334,8 @@ class Remote:
 
 class Dap:
     def __init__(self, env, timeout=15, adapter=None, arguments=()):
-        self.process = subprocess.Popen(["dotnet", str(adapter or ADAPTER), *arguments], cwd=ROOT, env=env,
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.process = start_owned(["dotnet", str(adapter or ADAPTER), *arguments], cwd=ROOT, env=env,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.messages = queue.Queue()
         self.history = []
         self.transcript = []
@@ -394,8 +395,8 @@ class Dap:
         try:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait()
+            pass
+        stop_owned(self.process)
         self.process.stdout.close()
         if not self.process.stderr.closed:
             self.stderr = self.process.stderr.read().decode(errors="replace")

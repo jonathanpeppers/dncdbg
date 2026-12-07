@@ -25,11 +25,16 @@ public static class PrivateBootstrapPolicy
         string platform = OperatingSystem.IsMacOS() ? "MacOSNativeHost" :
             OperatingSystem.IsLinux() ? "LinuxNativeHost" : throw new PlatformNotSupportedException("Native hosting is POSIX-only.");
         string extension = OperatingSystem.IsMacOS() ? ".dylib" : ".so";
-        NativeImageIdentity clr = NativeImageIdentity.Read(Path.Combine(runtimeDirectory, "libcoreclr" + extension), platform);
+        string clrPath = Path.Combine(runtimeDirectory, "libcoreclr" + extension);
+        long length = new FileInfo(clrPath).Length;
+        if (length is < 64 or > 256 * 1024 * 1024)
+            throw new InvalidDataException("Invalid CoreCLR image size.");
+        byte[] clrImage = File.ReadAllBytes(clrPath);
+        NativeImageIdentity clr = NativeImageIdentity.Read(clrImage, platform);
         NativeImageIdentity dbi = NativeImageIdentity.Read(Path.Combine(runtimeDirectory, "libmscordbi" + extension), platform);
         NativeImageIdentity dac = NativeImageIdentity.Read(Path.Combine(runtimeDirectory, "libmscordaccore" + extension), platform);
         var observed = new PrivateBootstrapIdentity(platform, System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
-            Path.GetFileName(Path.TrimEndingDirectorySeparator(runtimeDirectory)), clr.BuildId, clr.CodeHash,
+            ApplicationProfiles.RuntimeVersion(clrImage), clr.BuildId, clr.CodeHash,
             dbi.BuildId, dbi.CodeHash, dac.BuildId, dac.CodeHash);
         if (Validate(observed, RequiredExports) is { } error)
             throw new PlatformNotSupportedException(error);

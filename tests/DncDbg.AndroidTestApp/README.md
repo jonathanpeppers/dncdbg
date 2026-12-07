@@ -25,8 +25,10 @@ dotnet build -c Debug -r android-arm64 \
 
 To use a local dotnet/android build instead of an installed SDK, run the same
 command through that checkout's `dotnet-local.sh` (or `dotnet-local.cmd`). The
-sealing tool targets .NET 10 and runs with `DOTNET_ROLL_FORWARD=Major`, so an
-SDK that contains only the .NET 12 runtime is enough.
+sealing tool targets .NET 10 with `RollForward=Major` in its runtime configuration.
+The seal command opts into preview runtimes with
+`DOTNET_ROLL_FORWARD_TO_PRERELEASE=1`, so an SDK that contains only the .NET 12
+preview runtime is enough.
 
 Run the proofs with `tests/DncDbg.MobileTests/run_direct.py --fixture android`;
 see [the mobile README](../DncDbg.MobileTests/README.md#physicalexisting-android-device-proof-plain-android-fixture).

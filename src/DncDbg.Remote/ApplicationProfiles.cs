@@ -57,6 +57,7 @@ public static class ApplicationProfiles
         }
         else
         {
+            _ = ApplicationPackagePolicy.BundleHash(appPath);
             for (int i = 0; i < names.Length; i++)
             {
                 string[] matches = Directory.EnumerateFiles(appPath, names[i], SearchOption.AllDirectories).Take(2).ToArray();
