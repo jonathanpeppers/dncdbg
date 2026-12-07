@@ -40,7 +40,8 @@ public static class ApplicationProfiles
         byte[][] images = new byte[3][];
         if (platform == "Android")
         {
-            string abi = Path.GetDirectoryName(ApplicationPackagePolicy.AndroidImagePath(rid))!.Replace('\\', '/');
+            string agentPath = ApplicationPackagePolicy.AndroidImagePath(rid);
+            string abi = agentPath[..agentPath.LastIndexOf('/')];
             using ZipArchive package = ZipFile.OpenRead(appPath);
             if (package.Entries.Count > 20000) throw new InvalidDataException("APK exceeds its entry bound.");
             for (int i = 0; i < names.Length; i++)
@@ -85,6 +86,7 @@ public static class ApplicationProfiles
         return PrivateBootstrapPolicy.RuntimeMajor(version) != null ? version
             : throw new InvalidDataException("The packaged CoreCLR version stamp is malformed.");
     }
+
     public static async Task<string> CommandAsync(string executable, IEnumerable<string> arguments, CancellationToken token,
         bool allowFailure = false, IReadOnlyDictionary<string, string>? environment = null, string? input = null)
     {

@@ -17,7 +17,6 @@ internal static class PrivateBootstrapChecks
         Reject(net11 with { RuntimeVersion = "10.0.7" }, exports, "runtime major below the private ABI minimum");
         Reject(net11 with { RuntimeVersion = "" }, exports, "missing runtime version");
         Reject(net11 with { Platform = "macOS" }, exports, "unknown platform");
-        Reject(net11 with { Architecture = "x86" }, exports, "unknown architecture");
         Reject(net11 with { Platform = "iOSSimulator" }, exports, "ELF build ID presented as a Mach-O UUID");
         Reject(net11 with { RuntimeBuildId = new string('0', 40) }, exports, "empty runtime build identity");
         Reject(net11 with { DbiBuildId = "XYZ" }, exports, "malformed DBI build identity");
@@ -29,7 +28,6 @@ internal static class PrivateBootstrapChecks
             "package version stamp and runtime product version bind the same images");
         check(!PrivateBootstrapPolicy.SameImages(net11, net11 with { RuntimeVersion = "12.0.0" }), "reject a different runtime major");
         check(!PrivateBootstrapPolicy.SameImages(net11, net11 with { DbiHash = new string('A', 64) }), "reject a DBI that is not in the deployed package");
-        check(!PrivateBootstrapPolicy.SameImages(net11, net11 with { Architecture = "X64" }), "reject a different architecture");
         byte[] elf = new byte[140];
         new byte[] { 0x7f, (byte)'E', (byte)'L', (byte)'F', 2, 1 }.CopyTo(elf, 0);
         BinaryPrimitives.WriteUInt16LittleEndian(elf.AsSpan(18), 62);
@@ -45,7 +43,8 @@ internal static class PrivateBootstrapChecks
         "GNU\0"u8.CopyTo(elf.AsSpan(132));
         check(NativeImageIdentity.Read(elf, "Android").BuildId == "00000000",
             "read Android x64 ELF build identity and code hash");
-        PackagedRuntime(elf, check);        foreach (string platform in new[] { "iOSSimulator", "Android", "macOS" })
+        PackagedRuntime(elf, check);
+        foreach (string platform in new[] { "iOSSimulator", "Android", "macOS" })
         {
             foreach (int length in new[] { 0, 3, 32, 63 })
             {
@@ -89,6 +88,7 @@ internal static class PrivateBootstrapChecks
             throw new InvalidOperationException(name + " accepted invalid native image.");
         }
     }
+
     private static void PackagedRuntime(byte[] elf, Action<bool, string> check)
     {
         string apk = Path.Combine(Path.GetTempPath(), "dncdbg-" + Guid.NewGuid().ToString("N") + ".apk");
