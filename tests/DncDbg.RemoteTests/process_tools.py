@@ -1,4 +1,8 @@
-"""Owned POSIX commands shared by remote/native/mobile test entrypoints."""
+"""Owned commands shared by remote/native/mobile test entrypoints.
+
+POSIX runs use process-group ownership. Windows runs (the physical Android device proof only) own the
+process tree that `taskkill /T` reaches from the started process.
+"""
 import os
 import signal
 import socket
@@ -10,12 +14,21 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def start_owned(*args, **kwargs):
+    if os.name == "nt":
+        return subprocess.Popen(*args, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, **kwargs)
     if os.name != "posix":
         raise RuntimeError("The remote integration runner requires POSIX process-group ownership")
     return subprocess.Popen(*args, start_new_session=True, **kwargs)
 
 
 def stop_owned(process, grace_period=1, settle_timeout=1):
+    if os.name == "nt":
+        if process.poll() is None:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], check=False,
+                           capture_output=True, timeout=30)
+        process.wait(timeout=max(settle_timeout, 5))
+        return
+
     def group_exists():
         process.poll()
         try:
