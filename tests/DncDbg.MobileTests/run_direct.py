@@ -95,10 +95,10 @@ class FixtureApp:
                      str(self.args.assets / "dncdbg-agent.json"))
         if self.serial:
             verify(self.args.app)
-            installed = self.device("shell", "pm", "path", APP, check=False)
+            installed = self.device("shell", "pm", "list", "packages", APP, check=False)
             if installed.returncode != 0:
                 raise RuntimeError("Cannot verify that the Android fixture package is absent before install.")
-            if installed.stdout.strip():
+            if "package:" + APP in installed.stdout.splitlines():
                 raise RuntimeError("Refusing to replace an existing Android fixture installation.")
             self.device("install", str(self.args.app))
             self.installed = True
