@@ -196,6 +196,16 @@ internal static class TargetContractChecks
             catch (OperationCanceledException) { }
             try { using var process = Process.GetProcessById(pid); check(process.HasExited, "canceled owned command is reaped"); }
             catch (ArgumentException) { check(true, "canceled owned command is reaped"); }
+            try
+            {
+                await RemoteCommand.RunAsync(waiting with { TimeoutSeconds = 1 }, token);
+                throw new InvalidOperationException("Command deadline was not enforced.");
+            }
+            catch (TimeoutException error)
+            {
+                check(error.Message.Contains("1-second", StringComparison.Ordinal) && error.InnerException is OperationCanceledException,
+                    "command deadline reports a timeout instead of caller cancellation");
+            }
             var flood = command with { Arguments = command.Arguments[..^literal.Length].Select(x =>
                 x == "--command-helper" ? "--command-flood" : x).ToArray(), TimeoutSeconds = 2 };
             var bound = Stopwatch.StartNew();
